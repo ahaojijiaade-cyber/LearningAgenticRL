@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask, request, jsonify
 from websearch_http import rollout_search
 from webvisit_http import rollout_visit
@@ -61,7 +63,8 @@ def visit():
         return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
-    # 启动 Flask 服务，默认绑定 5000 端口
-    app.run(host='0.0.0.0', port=5000, debug=True)
-
+    host = os.getenv('SEARCH_SERVER_HOST', '0.0.0.0')
+    port = int(os.getenv('SEARCH_SERVER_PORT', '5000'))
+    debug = os.getenv('SEARCH_SERVER_DEBUG', 'false').lower() == 'true'
+    app.run(host=host, port=port, debug=debug)
 

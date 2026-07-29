@@ -18,7 +18,12 @@ RESUM = os.getenv('RESUM', 'True').lower() == 'true'
 print(f'ReSum Mode: {RESUM}')
 MAX_CONTEXT = 26
 print(f"Maximum Context: {MAX_CONTEXT}k")
-QWEN_KEY = 'sk-'
+MODEL_API_KEY = os.getenv('MODEL_API_KEY', os.getenv('DASHSCOPE_API_KEY', 'EMPTY'))
+MODEL_BASE_URL = os.getenv(
+    'MODEL_BASE_URL',
+    os.getenv('DASHSCOPE_BASE_URL', 'https://dashscope.aliyuncs.com/compatible-mode/v1'),
+)
+MODEL_NAME = os.getenv('MODEL_NAME')
 
 LOG_FILE_PATH = "llm_call_history_gaia_src.jsonl"
 
@@ -48,14 +53,11 @@ class MultiTurnReactAgent(FnCallAgent):
         #     base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
         # )	
 
-        client = OpenAI(
-            api_key="EMPTY",
-            base_url="https://0f8pgb12xq2722wmakea100.funhpc.com:30499/v1",
-        )
+        client = OpenAI(api_key=MODEL_API_KEY, base_url=MODEL_BASE_URL)
         for attempt in range(max_tries):
             try:
                 chat_response = client.chat.completions.create(
-                    model="qwen3_4b",
+                    model=MODEL_NAME or self.llm_local_path,
                     messages=msgs,
                     #stop=["\n<tool_responseF", "<tool_response>"],
                     temperature=self.llm_generate_cfg.get('temperature', 0),

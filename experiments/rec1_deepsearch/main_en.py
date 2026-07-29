@@ -9,8 +9,6 @@ from prompt import SYSTEM_PROMPT
 from tool_search import *
 from tool_visit import * 
 
-QWEN_KEY = 'sk-'
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     #parser.add_argument("--model", type=str, default="qwen-plus-2025-09-11")

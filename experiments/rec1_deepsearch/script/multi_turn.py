@@ -1,6 +1,7 @@
 # Copyright (c) ModelScope Contributors. All rights reserved.
 # Multi-turn Rollout Schedulers for GRPO training.
 import asyncio
+import os
 from abc import ABC
 from copy import deepcopy
 from typing import Any, Dict, List, Optional, Union
@@ -809,10 +810,13 @@ class GYMScheduler(RolloutScheduler):
 import requests
 import json
 
+SEARCH_SERVER = os.getenv('SEARCH_SERVER', 'http://127.0.0.1:5000').rstrip('/')
+AGENTICRL_LOG_DIR = os.getenv('AGENTICRL_LOG_DIR', './logs')
+
 def visit_tool(params):
     target_url = params.get("url", "")
     goal = params.get("goal", "请总结网页内容")
-    url = "http://xxxx:xx/visit"
+    url = f"{SEARCH_SERVER}/visit"
     
     timeout_seconds = 100
     
@@ -849,7 +853,7 @@ def visit_tool(params):
 # summary = call_visit_service("https://arxiv.org/abs/2301.12345", "返回摘要内容")
 
 # def search_tool(params):
-#     url = "http://xxxx:5123/search"
+#     url = f"{SEARCH_SERVER}/search"
 #     payload = {"query": params.get("query", "")}
 #     response = requests.post(url, json=payload)
 #     if response.status_code == 200:
@@ -861,7 +865,7 @@ import requests
 from requests.exceptions import RequestException
 
 def search_tool(params):
-    url = "http://xxxx:5123/search"
+    url = f"{SEARCH_SERVER}/search"
     payload = {"query": params.get("query", "")}
     
     timeout_seconds = 80
@@ -1021,7 +1025,9 @@ class DeepSearchScheduler(MultiTurnScheduler):
         if total_tokens>26*1024: # 超长了
             return True
         elif (tool_calls is None and '<response>' not in completion) or ('<answer>' in completion and '</answer>' in completion):
-            with open('/data/coding/finetuned_model/grpo_final/end_reason.jsonl', 'a') as f:
+            os.makedirs(AGENTICRL_LOG_DIR, exist_ok=True)
+            end_reason_path = os.path.join(AGENTICRL_LOG_DIR, 'end_reason.jsonl')
+            with open(end_reason_path, 'a', encoding='utf-8') as f:
                 f.write(json.dumps({'infer_request': infer_request.messages, 'turn': current_turn}) + '\n')
                 f.write(json.dumps({'completion': completion.replace('"',"\""), 'turn': current_turn}) + '\n')
                 if tool_calls is None and '<response>' not in completion:
