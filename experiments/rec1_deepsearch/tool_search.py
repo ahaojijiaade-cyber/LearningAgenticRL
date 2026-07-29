@@ -12,8 +12,8 @@ import re
 # SEARCH_API_URL = os.getenv("SEARCH_API_URL")
 # GOOGLE_SEARCH_KEY = os.getenv("GOOGLE_SEARCH_KEY")
 
-IQS_KEY ="sss"
-search_scan_key = "vcans_xxx"
+IQS_KEY = os.getenv('IQS_API_KEY', '')
+SEARCHCANS_API_KEY = os.getenv('SEARCHCANS_API_KEY', '')
 
 def normalize_title(title: str) -> str:
     """
@@ -208,7 +208,7 @@ def search_scan(query, engine='google'):
     while attempt < MAX_RETRIES:
         url = "https://www.searchcans.com/api/search"
         headers = {
-            "Authorization": f"Bearer {search_scan_key}",
+            "Authorization": f"Bearer {SEARCHCANS_API_KEY}",
             "Content-Type": "application/json"
         }
         data = {

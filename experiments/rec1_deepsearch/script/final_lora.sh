@@ -1,14 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
 
-nproc_per_node=4
-CUDA_VISIBLE_DEVICES=0,1,2,3 \
-NPROC_PER_NODE=$nproc_per_node \
+: "${MODEL_PATH:?Set MODEL_PATH to Qwen3-4B-Instruct-2507}"
+: "${SFT_DATASET:?Set SFT_DATASET to the teacher-trajectory JSONL file}"
+: "${SFT_OUTPUT_DIR:?Set SFT_OUTPUT_DIR}"
+
+CUDA_VISIBLE_DEVICES="${SFT_GPUS:-0,1,2,3,4,5,6,7}" \
+NPROC_PER_NODE="${SFT_NPROC:-8}" \
 swift sft \
---model /data/coding/Qwen3-4B-Instruct-2507 \
---dataset /data/coding/df_final_training_RFT_0430.jsonl \
+--model "$MODEL_PATH" \
+--dataset "$SFT_DATASET" \
 --tuner_type lora \
 --per_device_train_batch_size 1 \
 --per_device_eval_batch_size 1 \
---output_dir /data/coding/finetuned_model/lora_dft_final_0430/ \
+--output_dir "$SFT_OUTPUT_DIR" \
 --enable_dft_loss true \
 --num_train_epochs 5 \
 --lorap_lr_ratio 10 \
@@ -26,7 +31,7 @@ swift sft \
 --adam_beta2 0.95 \
 --adam_epsilon 1e-08 \
 --weight_decay 0.1 \
---gradient_accumulation_steps 4 \
+--gradient_accumulation_steps "${SFT_GRAD_ACCUM:-2}" \
 --max_grad_norm 1 \
 --lr_scheduler_type cosine \
 --warmup_ratio 0.05 \

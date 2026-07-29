@@ -1,6 +1,9 @@
 
 
-QWEN_KEY = 'sk-'
+import os
+
+QWEN_KEY = os.environ['DASHSCOPE_API_KEY']
+DASHSCOPE_BASE_URL = os.getenv('DASHSCOPE_BASE_URL', 'https://dashscope.aliyuncs.com/compatible-mode/v1')
 import json
 import pandas as pd
 import numpy as np
@@ -15,7 +18,7 @@ def get_model_output(text_in,used_model='qwen-plus-2025-09-11',temperature=0):
     client = OpenAI(
         # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
         api_key=QWEN_KEY,
-        base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+        base_url=DASHSCOPE_BASE_URL,
     )
     while attemp_times < 3:
         try:
@@ -42,7 +45,7 @@ def get_model_output_with_search_tool(text_in,used_model='qwen-plus-2025-09-11',
 
     client = OpenAI(
             api_key=QWEN_KEY,
-            base_url="https://dashscope.aliyuncs.com/compatible-mode/v1"
+            base_url=DASHSCOPE_BASE_URL
         )
 
     while attemp_times < 2:
@@ -77,7 +80,7 @@ def get_model_output_with_logprobs(text_in, temperature=0):
     attemp_times = 0
     client = OpenAI(
         api_key=QWEN_KEY,
-        base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+        base_url=DASHSCOPE_BASE_URL,
     )
     
     while attemp_times < 3:
@@ -134,7 +137,7 @@ import os
 def get_model_output_with_search(text_in, used_model='qwen-plus-2025-09-11',search_strategy="max"):
     client = OpenAI(
         api_key=QWEN_KEY,
-        base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+        base_url=DASHSCOPE_BASE_URL,
     )
     completion = client.chat.completions.create(
         model=used_model,
@@ -158,7 +161,7 @@ def get_model_output_with_agentic_search(text_in,used_model='qwen-plus-2025-09-1
     client = OpenAI(
         # 如果没有配置环境变量，请用阿里云百炼API Key替换：api_key="sk-xxx"
         api_key=QWEN_KEY,
-        base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+        base_url=DASHSCOPE_BASE_URL,
     )
 
     reasoning_content = ""  # 定义完整思考过程
@@ -491,7 +494,6 @@ for i in range(len(df_seed_zh)):
     except Exception as e:
         print(f"Error processing row {i}: {e}")
         continue
-
 
 
 

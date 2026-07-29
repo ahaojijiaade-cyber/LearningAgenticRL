@@ -6,13 +6,16 @@ import re
 import time 
 from openai import OpenAI
 
-QWEN_KEY = 'sk-xxx'
-LOG_FILE_PATH = "llm_call_history_gaia_dft.jsonl"
+QWEN_KEY = os.environ['DASHSCOPE_API_KEY']
+DASHSCOPE_BASE_URL = os.getenv('DASHSCOPE_BASE_URL', 'https://dashscope.aliyuncs.com/compatible-mode/v1')
+AGENTICRL_LOG_DIR = os.getenv('AGENTICRL_LOG_DIR', './logs')
+os.makedirs(AGENTICRL_LOG_DIR, exist_ok=True)
+LOG_FILE_PATH = os.path.join(AGENTICRL_LOG_DIR, 'llm_call_history_gaia_dft.jsonl')
 
 def call_resum_server(query, used_model='qwen-plus-2025-09-11', max_retries=10):
         client = OpenAI(
             api_key=QWEN_KEY,
-            base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+            base_url=DASHSCOPE_BASE_URL,
         )
 
         for attempt in range(max_retries):

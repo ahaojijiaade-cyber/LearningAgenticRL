@@ -1,30 +1,113 @@
-# 1 【大模型LLM学习】Agentic RL—基于Qwen3-4b的Deep Search Agent
+# Qwen3-4B Deep Search Agent
 
-- 流程详见https://zhuanlan.zhihu.com/p/2034621850806957514
-- 环境安装需要安装ms-swift 4.0以上版本，从源代码安装，记住源代码的位置，之后需要修改源代码
+这个实验使用教师轨迹 SFT 和多轮 GRPO，训练能够调用 `search`、`visit` 工具的 Qwen3-4B Agent。原始实验说明见：https://zhuanlan.zhihu.com/p/2034621850806957514
 
-# 2 具体步骤
-## 2.1 工具说明
-- 租了一个阿里云的服务器用于部署search服务，运行search_server.py部署websearch_http.py和webvisit_http.py
+## 1. 安装
 
-## 2.2 数据准备
-- 如果需要自己收集QA seed数据，可以获取维基百科的中英文版本的历史上的今天，每天里面的每个条目作为seed ground truth，然后用Qwen-Max根据seed ground truth造原始的seed QA，接着有了seed QA后，调用百炼API，启动websearchh的gent或者max模式，让distill_websearch_qa_generation_agent_full_en.py对问题进行复杂化，得到multi-hop QA
-- 其他数据可以在huggingface搜索“webshaper”，webshaper有500条高质量数据
-- 天池的deep search比赛的第一轮提供了GAIA的40条纯web搜索能解决的问题，这个作为测试集，在/eval/下“gaia.jsonl”
-- 天池的deep search比赛的数据和答案在在/eval/下“tianchi_data_stage_1.jsonl”和“tianchi_data_stage_2.jsonl”
+从源码安装 ms-swift 4.0 以上版本，并安装工具服务依赖：
 
-## 2.3 获取teacher轨迹
-- 基于Tongyi DeepResearch的resum代码，调用main.py，设置好模型和数据集，把要蒸馏的数据集放到/eval_data下，调用Qwen3-Max
-- 获取完轨迹后，检查轨迹是否符合格式要求，回答是否准确
+```bash
+pip install qwen-agent openai flask requests pandas numpy tqdm beautifulsoup4 ddgs
+```
 
-## 2.4 离线SFT
-- 参考/script/final_lora.sh训练模型
+复制环境变量模板并填写自己的 API Key 与服务器路径：
 
-## 2.5 在线RL
-- 参考https://zhuanlan.zhihu.com/p/2034621850806957514
-- 需要修改multi_turn.py和orm.py，直接复制有可能因为ms-swift版本问题导致报错，直接修改swift对应源代码会好一点
-- 修改完之后参考/script/rollout.sh和/script/grpo.sh
+```bash
+cd experiments/rec1_deepsearch
+cp .env.example .env
+set -a
+source .env
+set +a
+```
 
-## 2.6 本地评测
-- 测试统计accuracy（pass@K）
+`.env` 已被 Git 忽略，禁止把真实 Key 提交到仓库。中文搜索默认使用阿里 IQS，英文搜索默认使用 SearchCans；网页摘要和 Reward Judge 使用百炼兼容接口。
+
+## 2. 启动工具服务
+
+```bash
+python search_server.py
+curl http://127.0.0.1:5000/health
+curl -X POST http://127.0.0.1:5000/search \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"Qwen3 model architecture"}'
+curl -X POST http://127.0.0.1:5000/visit \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://en.wikipedia.org/wiki/Artificial_intelligence","goal":"Summarize the definition"}'
+```
+
+GRPO scheduler 通过 `SEARCH_SERVER` 访问该服务。本机部署使用 `http://127.0.0.1:5000`；跨机器部署应填写工具服务器的实际 IP，不能填写 `0.0.0.0`。
+
+## 3. 数据与教师轨迹
+
+输入数据放在 `eval_data/<dataset>.jsonl`，至少包含：
+
+```json
+{"question":"question text","answer":"ground-truth answer"}
+```
+
+调用 Qwen3-Max 生成轨迹：
+
+```bash
+python main.py \
+  --model "${MODEL_NAME:-qwen3-max}" \
+  --dataset your_dataset \
+  --output /data/agenticrl/teacher \
+  --max_workers 2 \
+  --roll_out_count 1
+```
+
+生成后需要过滤无答案、工具 JSON 错误、工具调用失败和答案错误的轨迹。WebShaper、GAIA 和天池 Deep Search 数据也可用于训练或评测。
+
+## 4. 连接 ms-swift
+
+`script/multi_turn.py` 注册 `deep_search_scheduler`，`script/orm.py` 注册 `deep_search_reward`。这两个文件基于 ms-swift 对应源码修改；使用时需根据已安装的 ms-swift 版本合并到相应模块，避免盲目覆盖版本不同的文件。
+
+关键运行配置全部来自环境变量：
+
+- `SEARCH_SERVER`：工具服务地址。
+- `DASHSCOPE_API_KEY`：网页摘要与 Judge Key。
+- `JUDGE_MODEL`：Judge 模型，默认 `qwen-plus`。
+- `AGENTICRL_LOG_DIR`：rollout 与 Judge 日志目录。
+
+## 5. 8xA100 训练
+
+默认资源布局：
+
+- SFT：GPU 0-7，共 8 个进程。
+- rollout：GPU 0-1，vLLM TP=2。
+- GRPO：GPU 2-7，共 6 个训练进程。
+
+先在 `.env` 中设置 `MODEL_PATH`、`SFT_DATASET` 和 `SFT_OUTPUT_DIR`，再执行：
+
+```bash
+bash script/final_lora.sh
+```
+
+设置产生的 `ADAPTER_PATH` 后合并 LoRA：
+
+```bash
+bash script/merge_lora.sh
+```
+
+设置 `SFT_MODEL`、`GRPO_DATASET` 和 `GRPO_OUTPUT_DIR`。先启动 rollout：
+
+```bash
+bash script/rollout.sh
+```
+
+确认 `http://127.0.0.1:9122/health` 正常后，在另一个终端启动训练：
+
+```bash
+bash script/grpo.sh
+```
+
+A100 40GB 建议先设置：
+
+```bash
+export ROLLOUT_MAX_MODEL_LEN=16384
+export MAX_TURNS=12
+export SFT_GRAD_ACCUM=2
+```
+
+完成小规模端到端验证后，再逐步恢复 26K-32K 上下文和 28 轮工具调用。
 

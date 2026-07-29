@@ -457,7 +457,10 @@ from openai import OpenAI
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-QWEN_KEY = 'sk-xxx'
+QWEN_KEY = os.environ['DASHSCOPE_API_KEY']
+DASHSCOPE_BASE_URL = os.getenv('DASHSCOPE_BASE_URL', 'https://dashscope.aliyuncs.com/compatible-mode/v1')
+JUDGE_MODEL = os.getenv('JUDGE_MODEL', 'qwen-plus')
+AGENTICRL_LOG_DIR = os.getenv('AGENTICRL_LOG_DIR', './logs')
 
 
 JUDGE_PROMPT_BC_en = """
@@ -530,15 +533,15 @@ Return only the option representing [CORRECT] or [INCORRECT], i.e., just return 
 """.strip()
 
 
-def call_openai(text_in, used_model="qwen-plus-2025-09-11", max_tries=5):
+def call_openai(text_in, used_model=None, max_tries=5):
     client = OpenAI(
         api_key=QWEN_KEY,
-        base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+        base_url=DASHSCOPE_BASE_URL,
     )
     for attempt in range(max_tries):
         try:
             chat_response = client.chat.completions.create(
-                model=used_model,
+                model=used_model or JUDGE_MODEL,
                 messages=[{"role": "user", "content": text_in}],
                 temperature=0,
                 top_p=0.95,
@@ -855,7 +858,9 @@ class DeepSearchReward(ORM):
     def _get_single_reward(self, question, response, answer):
         """原有LLM答案正确性打分（无修改）"""
         # 写入jsonl，question,response和answer
-        with open('/data/coding/finetuned_model/grpo_final/judge_debug_log.jsonl', 'a', encoding='utf-8') as f:
+        os.makedirs(AGENTICRL_LOG_DIR, exist_ok=True)
+        judge_log_path = os.path.join(AGENTICRL_LOG_DIR, 'judge_debug_log.jsonl')
+        with open(judge_log_path, 'a', encoding='utf-8') as f:
             json.dump({
                 "question": question.replace('"','\"'),
                 "response": response.replace('"','\"'),
@@ -870,7 +875,7 @@ class DeepSearchReward(ORM):
             response=student_answer,
             correct_answer=answer
         )
-        llm_response = call_openai(judge_prompt, used_model="qwen-plus-2025-09-11")
+        llm_response = call_openai(judge_prompt, used_model=JUDGE_MODEL)
         if llm_response is None:
             return 0.1
         

@@ -1,6 +1,7 @@
 import pandas as pd
 import numpy as np
 import json
+import os
 
 df_question_zh= pd.read_json('./eval_data/data_for_traj_4月.jsonl',lines=True)
 df_traj_zh = pd.read_json('./train_traj/traj_for_4月_zh.jsonl',lines=True)
@@ -319,11 +320,12 @@ Return only the option representing [CORRECT] or [INCORRECT], i.e., just return 
 from openai import OpenAI
 import time
 
-QWEN_KEY = 'sk-'
+QWEN_KEY = os.environ['DASHSCOPE_API_KEY']
+DASHSCOPE_BASE_URL = os.getenv('DASHSCOPE_BASE_URL', 'https://dashscope.aliyuncs.com/compatible-mode/v1')
 def call_openai(text_in, used_model="qwen-plus-2025-09-11", max_tries=5):
     client = OpenAI(
         api_key=QWEN_KEY,
-        base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+        base_url=DASHSCOPE_BASE_URL,
     )
     for attempt in range(max_tries):
         try:

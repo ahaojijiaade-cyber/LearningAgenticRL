@@ -14,14 +14,14 @@ WEBCONTENT_MAXLENGTH = int(os.getenv("WEBCONTENT_MAXLENGTH", 150000)) # 最大�
 IGNORE_JINA = os.getenv("IGNORE_JINA", "false").lower() == "true"
 # Visit Tool (Using Jina Reader)
 JINA_READER_URL_PREFIX = "https://r.jina.ai/"
-JINA_API_KEY = "xxx"
-
-QWEN_KEY = 'sk-xxx'
-IQS_KEY ="xxx"
-search_scan_key = "vcans_xxx"
+JINA_API_KEY = os.getenv('JINA_API_KEY', '')
+QWEN_KEY = os.environ['DASHSCOPE_API_KEY']
+IQS_KEY = os.getenv('IQS_API_KEY', '')
+SEARCHCANS_API_KEY = os.getenv('SEARCHCANS_API_KEY', '')
+DASHSCOPE_BASE_URL = os.getenv('DASHSCOPE_BASE_URL', 'https://dashscope.aliyuncs.com/compatible-mode/v1')
 
 #visit_model  = "qwen-plus-2025-09-11"
-visit_model  = "qwen-flash"
+visit_model = os.getenv('VISIT_MODEL', 'qwen-flash')
 
 def preprocess_url(url):
     """
@@ -201,7 +201,7 @@ class Visit(BaseTool):
         client = OpenAI(
             # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
             api_key=QWEN_KEY,
-            base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+            base_url=DASHSCOPE_BASE_URL,
         )
         for attempt in range(max_tries):
             try:
@@ -268,7 +268,7 @@ class Visit(BaseTool):
     def jina_read_page(target_url,timeout=20000,enbable_browser=True):
         url = "https://www.searchcans.com/api/url"
         headers = {
-            "Authorization": f"Bearer {search_scan_key}",
+            "Authorization": f"Bearer {SEARCHCANS_API_KEY}",
             "Content-Type": "application/json"
         }
         data = {

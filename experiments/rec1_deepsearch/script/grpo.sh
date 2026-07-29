@@ -1,21 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
 
-CUDA_VISIBLE_DEVICES=1,2,3 \
-NPROC_PER_NODE=3 \
+: "${SFT_MODEL:?Set SFT_MODEL to the merged SFT model directory}"
+: "${GRPO_DATASET:?Set GRPO_DATASET to the RL JSONL file}"
+: "${GRPO_OUTPUT_DIR:?Set GRPO_OUTPUT_DIR}"
+
+CUDA_VISIBLE_DEVICES="${TRAIN_GPUS:-2,3,4,5,6,7}" \
+NPROC_PER_NODE="${TRAIN_NPROC:-6}" \
 swift rlhf \
     --rlhf_type grpo \
-    --model /data/coding/finetuned_model/lora_dft_final_0430/v0-20260430-212504/checkpoint-130-merged \
-    --output_dir /data/coding/finetuned_model/grpo_final/ \
+    --model "$SFT_MODEL" \
+    --output_dir "$GRPO_OUTPUT_DIR" \
     --tuner_type lora \
     --reward_funcs deep_search_reward \
     --multi_turn_scheduler deep_search_scheduler \
-    --max_turns 28 \
+    --max_turns "${MAX_TURNS:-28}" \
     --use_vllm true \
     --vllm_mode server \
-    --vllm_server_host 127.0.0.1 \
-    --vllm_server_port 9122 \
+    --vllm_server_host "${ROLLOUT_HOST:-127.0.0.1}" \
+    --vllm_server_port "${ROLLOUT_PORT:-9122}" \
+    --vllm_server_timeout "${ROLLOUT_TIMEOUT:-600}" \
     --vllm_server_pass_dataset true \
     --torch_dtype bfloat16 \
-    --dataset /data/coding/web_shape_last_300_grpo_xml_final.jsonl \
+    --dataset "$GRPO_DATASET" \
     --overlong_filter true \
     --loss_scale default \
     --split_dataset_ratio 0 \
@@ -25,7 +32,7 @@ swift rlhf \
     --completion_length_limit_scope total \
     --num_train_epochs 2 \
     --per_device_train_batch_size 1 \
-    --learning_rate 1e-4 \
+    --learning_rate "${GRPO_LEARNING_RATE:-1e-5}" \
     --gradient_accumulation_steps 1 \
     --steps_per_generation 2 \
     --gradient_checkpointing true \
@@ -42,8 +49,6 @@ swift rlhf \
     --log_entropy true \
     --num_iterations 1 \
     --rollout_importance_sampling_mode token_mask
-
-
 
 
 

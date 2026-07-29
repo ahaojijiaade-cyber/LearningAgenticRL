@@ -14,8 +14,14 @@ import re
 # SEARCH_API_URL = os.getenv("SEARCH_API_URL")
 # GOOGLE_SEARCH_KEY = os.getenv("GOOGLE_SEARCH_KEY")
 
-IQS_KEY ="xxx"
-search_scan_key = "xxxxxx"
+IQS_KEY = os.getenv('IQS_API_KEY', '')
+SEARCHCANS_API_KEY = os.getenv('SEARCHCANS_API_KEY', '')
+MODEL_API_KEY = os.getenv('MODEL_API_KEY', os.getenv('DASHSCOPE_API_KEY', 'EMPTY'))
+MODEL_BASE_URL = os.getenv(
+    'MODEL_BASE_URL',
+    os.getenv('DASHSCOPE_BASE_URL', 'https://dashscope.aliyuncs.com/compatible-mode/v1'),
+)
+MODEL_NAME = os.getenv('MODEL_NAME', 'qwen3-max')
 
 def normalize_title(title: str) -> str:
     """
@@ -210,7 +216,7 @@ def search_scan(query, engine='google'):
     while attempt < MAX_RETRIES:
         url = "https://www.searchcans.com/api/search"
         headers = {
-            "Authorization": f"Bearer {search_scan_key}",
+            "Authorization": f"Bearer {SEARCHCANS_API_KEY}",
             "Content-Type": "application/json"
         }
         data = {
@@ -342,13 +348,13 @@ Search Output:
 
 def call_server(self, text_in, max_tries=10):
     client = OpenAI(
-            api_key="EMPTY",
-            base_url="https://0f8pgb12xq2722wmakea100.funhpc.com:30499/v1",
+            api_key=MODEL_API_KEY,
+            base_url=MODEL_BASE_URL,
     )
     for attempt in range(max_tries):
         try:
             chat_response = client.chat.completions.create(
-                    model="qwen3_4b",
+                    model=MODEL_NAME,
                     messages=[{"role": "user", "content": text_in}],
                     temperature=0.3,
                     top_p=self.llm_generate_cfg.get('top_p', 0.95),
